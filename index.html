@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop | Database chat</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f3;color:#152e31;font:17px/1.45 "Segoe UI",sans-serif;margin:auto;max-width:960px;padding:0 24px}
+header,form{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f4f6f3;padding:18px 0;position:sticky;top:0}
+h1{font-size:26px;margin:0}small{color:#3a7066;font-weight:600}button,input{font:inherit;border-radius:10px;padding:12px 18px;border:1px solid #c7d5ce}
+button{background:#096757;color:white;cursor:pointer}header button{background:white;color:#096757}input{flex:1;min-width:0}
+article{padding:22px;background:white;border:1px solid #dce5df;border-radius:16px;margin-bottom:18px;overflow:auto}
+h2{margin:0 0 12px;font-size:20px}strong{color:#096757}table{border-collapse:collapse;margin:14px 0;width:100%}
+th,td{text-align:left;padding:6px 12px;border-bottom:1px solid #dde6df}th{background:#edf6f0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#153237;color:#e1faf2;font:16px/1.5 Consolas,monospace;padding:14px;border-radius:8px;margin:6px 0 0}
+form{bottom:0;top:auto}button:disabled{opacity:.6}
+</style>
+<header><div><small>SHOP &nbsp; / &nbsp; LOCAL SQLITE</small><h1>Database chat</h1></div><button onclick="location.reload()">New chat</button></header>
+<main aria-live="polite"><p>Ask about customers, products or orders. Follow up to refine a result.</p></main>
+<form><input required maxlength="500" autocomplete="off" aria-label="Question" autofocus placeholder="Ask a question about your shop"><button>Ask</button></form>
+<script>
+const form=document.querySelector('form'),input=form.querySelector('input'),main=document.querySelector('main')
+let context={}
+function add(parent,tag,value=''){
+ const el=document.createElement(tag)
+ el.textContent=value
+ parent.append(el)
+ return el
+}
+form.onsubmit=async event=>{
+ event.preventDefault()
+ const question=input.value.trim()
+ if(!question||input.disabled)return
+ input.value=''
+ input.disabled=form.querySelector('button').disabled=true
+ const card=add(main,'article')
+ add(card,'h2',question)
+ const answer=add(card,'strong','Checking your question locally…')
+ card.scrollIntoView({block:'end'})
+ try{
+  const response=await fetch('/ask',{method:'POST',body:JSON.stringify({...context,question})})
+  const r=await response.json()
+  context={previous:r.previous,pending:r.pending}
+  answer.textContent=r.answer
+  if(r.sql){
+   const table=add(card,'table')
+   for(const [i,row] of [r.columns,...r.rows].entries()){
+    const tr=add(table,'tr')
+    row.forEach(cell=>add(tr,i?'td':'th',cell??'NULL'))
+   }
+   add(card,'small','Executed SQL  /  '+r.model)
+   add(card,'pre',r.sql)
+  }
+ }catch{answer.textContent='Cannot reach the local app. Please retry.'}
+ input.disabled=form.querySelector('button').disabled=false
+ input.focus()
+ window.scrollTo(0,document.body.scrollHeight)
+ if(card.getBoundingClientRect().top < document.querySelector('header').offsetHeight)
+  window.scrollTo(0,card.offsetTop-document.querySelector('header').offsetHeight)
+}
+</script></html>
